@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>لعبة المثنى: عين الجملة وأعربها</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', 'Tahoma', 'Traditional Arabic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1a1f2e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-wrapper {
+            max-width: 1200px;
+            width: 100%;
+            background: #fef9ef;
+            border-radius: 56px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* header */
+        .game-header {
+            background-color: #21417b;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .game-header h1 {
+            color: white;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .game-header h1 span {
+            background: #ffea9e;
+            color: #21417b;
+            padding: 5px 18px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+        }
+
+        /* لوحة النقاط */
+        .stats-panel {
+            background-color: #1e293b;
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 3px solid #ffea9e;
+        }
+
+        .score-card, .level-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .score-card span, .level-card span {
+            color: #ffea9e;
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        /* منطقة السؤال الرئيسية */
+        .question-container {
+            padding: 20px 25px 10px 25px;
+        }
+
+        .sentence-card {
+            background: white;
+            border-radius: 40px;
+            padding: 30px 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border: 2px solid #ffea9e;
+            margin-bottom: 20px;
+        }
+
+        .sentence-text {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            color: #000000;
+            line-height: 1.4;
+            word-break: break-word;
+            font-family: 'Cairo', 'Traditional Arabic', monospace;
+            background: #fff7e8;
+            padding: 20px;
+            border-radius: 35px;
+        }
+
+        .highlight-word {
+            display: inline-block;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 0 5px;
+            border-radius: 20px;
+        }
+
+        .highlight-word:hover {
+            background-color: #ffea9e;
+            transform: scale(1.02);
+        }
+
+        .word-selected {
+            background-color: #ffea9e !important;
+            box-shadow: 0 0 0 2px #21417b;
+            font-weight: bold;
+            border-radius: 20px;
+        }
+
+        .instruction-box {
+            background-color: #1e293b;
+            color: white;
+            padding: 14px;
+            text-align: center;
+            border-radius: 60px;
+            margin: 15px 0;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        /* قسم الإعراب والاختيارات */
+        .irab-section {
+            background: #f0f2f8;
+            border-radius: 32px;
+            padding: 20px;
+            margin-top: 10px;
+            border: 1px solid #ffea9e;
+        }
+
+        .irab-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #21417b;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .options-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .irab-option {
+            background-color: #21417b;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .irab-option:hover:not(:disabled) {
+            background-color: #2d538f;
+            transform: translateY(-2px);
+        }
+
+        .irab-option:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .feedback-area {
+            background: #e9edf2;
+            border-radius: 28px;
+            padding: 15px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .singular-info, .full-irab-info {
+            font-size: 1rem;
+            margin: 8px 0;
+            color: #1e293b;
+        }
+
+        .singular-info strong, .full-irab-info strong {
+            color: #21417b;
+        }
+
+        .badge-correct {
+            background: #2e7d32;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        /* أزرار التحكم */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 15px 25px 25px 25px;
+        }
+
+        .action-btn {
+            background-color: #21417b;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 180px;
+        }
+
+        .action-btn.reset-btn {
+            background-color: #4b5563;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        @keyframes shakeAnim {
+            0%,100%{ transform: translateX(0);}
+            25%{ transform: translateX(-6px);}
+            75%{ transform: translateX(6px);}
+        }
+        .shake-effect {
+            animation: shakeAnim 0.25s ease-in-out 0s 2;
+        }
+
+        .correct-flash {
+            background-color: #c8e6c9;
+            transition: 0.1s;
+        }
+
+        @media (max-width: 700px) {
+            .sentence-text { font-size: 1.5rem; }
+            .irab-option { font-size: 0.8rem; padding: 8px 12px; min-width: 140px; }
+            .action-btn { width: 140px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="game-header">
+        <h1>📖 لعبة المثنى النحوي 🎮
+            <span>عَيِّنْ ثم أَعْرِبْ</span>
+        </h1>
+    </div>
+    <div class="stats-panel">
+        <div class="score-card">🏆 النقاط: <span id="scoreDisplay">0</span></div>
+        <div class="level-card">📌 السؤال: <span id="qCounter">1</span> / <span id="totalCount">4</span></div>
+    </div>
+
+    <div class="question-container">
+        <div class="sentence-card">
+            <div class="sentence-text" id="sentenceDisplay"></div>
+            <div class="instruction-box">
+                ✨ الخطوة الأولى: اضغط على الكلمة <strong style="color:#ffea9e;">المثنى</strong> في الجملة أعلاه ✨
+            </div>
+        </div>
+
+        <div class="irab-section">
+            <div class="irab-title">🔍 الخطوة الثانية: إعراب الكلمة المثنى</div>
+            <div class="options-area" id="irabOptionsContainer"></div>
+            <div class="feedback-area" id="feedbackPanel">
+                <div class="singular-info">📖 <strong>المفرد:</strong> <span id="singularAnswer">---</span></div>
+                <div class="full-irab-info">✍️ <strong>الإعراب الصحيح:</strong> <span id="irabFullAnswer">---</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-buttons">
+        <button class="action-btn" id="nextBtn">▶ التالي</button>
+        <button class="action-btn reset-btn" id="resetBtn">🔄 من جديد</button>
+    </div>
+</div>
+
+<script>
+    // بيانات الأسئلة: الجملة، الكلمة المثنى (التي يجب أن يختارها اللاعب)، الخيارات المتاحة للإعراب، الإجابة الصحيحة (نص الإعراب)، المفرد، والشرح الكامل
+    const questionsData = [
+        {
+            sentence: "الصديقان مخلصان",
+            targetWord: "الصديقان",
+            singular: "صديق",
+            correctIrabText: "مبتدأ مرفوع وعلامة رفعه الألف لأنه مثنى، والنون عوض عن التنوين في المفرد.",
+            options: [
+                { text: "مرفوع بالألف (مثنى مرفوع)", isCorrect: true },
+                { text: "منصوب بالياء لأنه مثنى", isCorrect: false },
+                { text: "مجرور بالياء لأنه مثنى", isCorrect: false }
+            ]
+        },
+        {
+            sentence: "إن الجنديين شجاعان",
+            targetWord: "الجنديين",
+            singular: "جندي",
+            correctIrabText: "اسم (إن) منصوب وعلامة نصبه الياء لأنه مثنى، وحذفت النون للإضافة.",
+            options: [
+                { text: "مرفوع بالألف لأنه مثنى", isCorrect: false },
+                { text: "منصوب بالياء (علامة نصب المثنى)", isCorrect: true },
+                { text: "مجرور بالياء لأنه مضاف", isCorrect: false }
+            ]
+        },
+        {
+            sentence: "ظل الطالبان محافظين على هدوئهما",
+            targetWord: "الطالبان",
+            singular: "طالب",
+            correctIrabText: "اسم (ظل) مرفوع وعلامة رفعه الألف لأنه مثنى، والنون عوض عن التنوين.",
+            options: [
+                { text: "مرفوع بالألف (علامة رفع المثنى)", isCorrect: true },
+                { text: "منصوب بالياء لأنه مثنى", isCorrect: false },
+                { text: "مجرور بالكسرة", isCorrect: false }
+            ]
+        },
+        {
+            sentence: "حقق لاعبونا هدفين",
+            targetWord: "هدفين",
+            singular: "هدف",
+            correctIrabText: "مفعول به منصوب وعلامة نصبه الياء لأنه مثنى، وحذفت النون للإضافة.",
+            options: [
+                { text: "مرفوع بالألف لأنه مثنى", isCorrect: false },
+                { text: "منصوب بالياء (علامة نصب المثنى)", isCorrect: true },
+                { text: "مجرور بالياء لأنه مضاف", isCorrect: false }
+            ]
+        }
+    ];
+
+    let currentQuestionIdx = 0;      // 0-index
+    let score = 0;
+    let selectedWord = null;          // الكلمة التي اختارها المستخدم من الجملة (نص)
+    let irabChosen = false;           // هل اختار الإجابة على الإعراب؟
+    let selectedIrabCorrect = false;   // هل الإعراب المختار صحيح؟
+    let gameLocked = false;            // بعد الإجابة الكاملة على السؤال الحالي (تم تعيين المثنى والإعراب)
+
+    // عناصر DOM
+    const sentenceDisplay = document.getElementById("sentenceDisplay");
+    const irabOptionsContainer = document.getElementById("irabOptionsContainer");
+    const singularAnswerSpan = document.getElementById("singularAnswer");
+    const irabFullAnswerSpan = document.getElementById("irabFullAnswer");
+    const scoreDisplaySpan = document.getElementById("scoreDisplay");
+    const qCounterSpan = document.getElementById("qCounter");
+    const totalCountSpan = document.getElementById("totalCount");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // وظائف الصوت (Web Audio)
+    function playSound(type) {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            let freq = 500;
+            let dur = 0.2;
+            if (type === 'correct') {
+                freq = 660;
+                dur = 0.28;
+                gain.gain.value = 0.3;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(540, audioCtx.currentTime + dur);
+            } else if (type === 'wrong') {
+                freq = 220;
+                dur = 0.22;
+                gain.gain.value = 0.25;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + dur);
+            } else if (type === 'select') {
+                freq = 880;
+                dur = 0.1;
+                gain.gain.value = 0.12;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            } else if (type === 'next') {
+                freq = 523.25;
+                dur = 0.15;
+                gain.gain.value = 0.2;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            }
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+            osc.start();
+            osc.stop(audioCtx.currentTime + dur);
+            setTimeout(() => audioCtx.close().catch(()=>{}), 400);
+        } catch(e) { console.log("audio error"); }
+    }
+
+    // عرض الجملة مع جعل كل كلمة قابلة للنقر (تحديد المثنى)
+    function renderSentenceWithClick() {
+        const currentQ = questionsData[currentQuestionIdx];
+        const words = currentQ.sentence.split(/\s+/); // تقطيع حسب المسافات
+        const sentenceHtml = words.map(word => {
+            // إزالة علامات الترقيم البسيطة للمقارنة (لكن نحتفظ بالنص المعروض)
+            const cleanWord = word.replace(/[،,.;!؟]/g, '');
+            const isTarget = (cleanWord === currentQ.targetWord);
+            // إضافة كل كلمة مع data
+            return `<span class="highlight-word ${selectedWord === word ? 'word-selected' : ''}" data-word="${word.replace(/"/g, '&quot;')}">${word}</span>`;
+        }).join(' ');
+        sentenceDisplay.innerHTML = sentenceHtml;
+
+        // إضافة مستمعات النقر
+        document.querySelectorAll('.highlight-word').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (gameLocked) {
+                    playSound('wrong');
+                    const container = document.querySelector(".sentence-card");
+                    container.classList.add('shake-effect');
+                    setTimeout(() => container.classList.remove('shake-effect'), 300);
+                    return;
+                }
+                const clickedWord = el.getAttribute('data-word');
+                const currentQData = questionsData[currentQuestionIdx];
+                const cleanClicked = clickedWord.replace(/[،,.;!؟]/g, '');
+                if (cleanClicked === currentQData.targetWord) {
+                    // اختيار صحيح للمثنى
+                    if (!selectedWord) {
+                        playSound('correct');
+                        selectedWord = clickedWord;
+                        // تحديث الواجهة: تمييز الكلمة
+                        renderSentenceWithClick(); // إعادة رسم لتفعيل التمييز
+                        // عرض المفرد فوراً
+                        singularAnswerSpan.textContent = currentQData.singular;
+                        // تفعيل خيارات الإعراب
+                        enableIrabOptions(true);
+                        // رسالة تشجيع
+                        const feedbackDiv = document.getElementById("feedbackPanel");
+                        feedbackDiv.style.backgroundColor = "#e0f7e8";
+                        setTimeout(() => feedbackDiv.style.backgroundColor = "#e9edf2", 400);
+                    } else {
+                        // بالفعل اختار كلمة من قبل
+                        playSound('select');
+                    }
+                } else {
+                    // اختيار خاطئ
+                    playSound('wrong');
+                    const sentenceCard = document.querySelector(".sentence-card");
+                    sentenceCard.classList.add('shake-effect');
+                    setTimeout(() => sentenceCard.classList.remove('shake-effect'), 300);
+                    // هز وإظهار تنبيه
+                    const oldMsg = document.querySelector(".instruction-box");
+                    oldMsg.style.backgroundColor = "#8b2c2d";
+                    setTimeout(() => oldMsg.style.backgroundColor = "#1e293b", 400);
+                }
+            });
+        });
+    }
+
+    // تمكين / تعطيل أزرار الإعراب
+    function enableIrabOptions(enable) {
+        const allBtns = document.querySelectorAll('.irab-option');
+        allBtns.forEach(btn => {
+            if (enable && !gameLocked) {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        });
+    }
+
+    // بناء خيارات الإعراب
+    function buildIrabOptions() {
+        const currentQ = questionsData[currentQuestionIdx];
+        irabOptionsContainer.innerHTML = '';
+        currentQ.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'irab-option';
+            btn.textContent = opt.text;
+            btn.disabled = true; // في البداية معطل حتى يتم اختيار المثنى
+            btn.addEventListener('click', () => {
+                if (gameLocked) {
+                    playSound('wrong');
+                    return;
+                }
+                if (!selectedWord) {
+                    playSound('wrong');
+                    alert("⚠️ يجب أولاً الضغط على الكلمة المثنى في الجملة!");
+                    return;
+                }
+                if (irabChosen) {
+                    playSound('select');
+                    return;
+                }
+                // الإجابة على الإعراب
+                if (opt.isCorrect) {
+                    // الإجابة صحيحة
+                    playSound('correct');
+                    irabChosen = true;
+                    selectedIrabCorrect = true;
+                    score += 10;
+                    scoreDisplaySpan.textContent = score;
+                    // عرض الإعراب الكامل في الأسفل
+                    irabFullAnswerSpan.textContent = currentQ.correctIrabText;
+                    // تغيير لون الزر الصحيح
+                    btn.style.backgroundColor = "#2e7d32";
+                    btn.style.transform = "scale(0.98)";
+                    // تعطيل جميع أزرار الإعراب
+                    disableAllIrabBtns();
+                    gameLocked = true; // تم إكمال السؤال كاملاً
+                    // إضافة علامة نجاح على السؤال
+                    const instructionDiv = document.querySelector(".instruction-box");
+                    instructionDiv.innerHTML = "✅ أحسنت! ✅  أكملت السؤال بنجاح. اضغط (التالي) للمتابعة.";
+                    instructionDiv.style.backgroundColor = "#1f5f3a";
+                } else {
+                    // إجابة خاطئة في الإعراب
+                    playSound('wrong');
+                    irabChosen = true;
+                    selectedIrabCorrect = false;
+                    // لا تزداد النقاط
+                    // نعرض الإعراب الصحيح للتعلم
+                    irabFullAnswerSpan.textContent = currentQ.correctIrabText;
+                    // تمييز الزر الخطأ
+                    btn.style.backgroundColor = "#9b2c2c";
+                    // تمييز الزر الصحيح باللون الذهبي
+                    document.querySelectorAll('.irab-option').forEach(b => {
+                        const optionText = b.textContent;
+                        const isCorrectOption = currentQ.options.find(optFind => optFind.text === optionText && optFind.isCorrect === true);
+                        if (isCorrectOption) {
+                            b.style.backgroundColor = "#1f6392";
+                            b.style.border = "2px solid #ffea9e";
+                        }
+                    });
+                    disableAllIrabBtns();
+                    gameLocked = true;
+                    const instructionDiv = document.querySelector(".instruction-box");
+                    instructionDiv.innerHTML = "📘 الإجابة خاطئة.. لكن تعلم! الإعراب الصحيح ظهر لك. استمر في التعلم 📘";
+                    instructionDiv.style.backgroundColor = "#7c2d2d";
+                }
+                // عرض المفرد (موجود بالفعل)
+                singularAnswerSpan.textContent = currentQ.singular;
+                if (!irabFullAnswerSpan.textContent.trim() || irabFullAnswerSpan.textContent === "---") {
+                    irabFullAnswerSpan.textContent = currentQ.correctIrabText;
+                }
+            });
+            irabOptionsContainer.appendChild(btn);
+        });
+    }
+
+    function disableAllIrabBtns() {
+        document.querySelectorAll('.irab-option').forEach(btn => {
+            btn.disabled = true;
+        });
+    }
+
+    // إعادة تحميل السؤال بالكامل
+    function loadCurrentQuestion() {
+        // إعادة تعيين متغيرات الحالة
+        selectedWord = null;
+        irabChosen = false;
+        selectedIrabCorrect = false;
+        gameLocked = false;
+
+        const qData = questionsData[currentQuestionIdx];
+        // إعادة بناء الجملة القابلة للنقر
+        renderSentenceWithClick();
+        // إعادة بناء خيارات الإعراب
+        buildIrabOptions();
+        // reset النصوص في لوحة التغذية الراجعة
+        singularAnswerSpan.textContent = "---";
+        irabFullAnswerSpan.textContent = "---";
+        // إعادة تمكين أزرار الإعراب (ولكن معطلة إلى أن يختار المثنى)
+        enableIrabOptions(false);
+        // إعادة توجيهات الخطوة
+        const instructionDiv = document.querySelector(".instruction-box");
+        instructionDiv.innerHTML = "✨ الخطوة الأولى: اضغط على الكلمة <strong style='color:#ffea9e;'>المثنى</strong> في الجملة أعلاه ✨";
+        instructionDiv.style.backgroundColor = "#1e293b";
+        // تحديث العداد
+        qCounterSpan.textContent = currentQuestionIdx + 1;
+        totalCountSpan.textContent = questionsData.length;
+        // إزالة تأثيرات الوميض
+        const sentenceCardDiv = document.querySelector(".sentence-card");
+        sentenceCardDiv.classList.remove("shake-effect");
+    }
+
+    // الانتقال للسؤال التالي
+    function nextQuestionHandler() {
+        if (!gameLocked) {
+            playSound('wrong');
+            alert("⚠️ أكمل المهمة أولاً: حدد المثنى ثم أجب عن إعرابه!");
+            const container = document.querySelector(".irab-section");
+            container.classList.add('shake-effect');
+            setTimeout(() => container.classList.remove('shake-effect'), 400);
+            return;
+        }
+        if (currentQuestionIdx + 1 < questionsData.length) {
+            currentQuestionIdx++;
+            loadCurrentQuestion();
+            playSound('next');
+        } else {
+            // نهاية اللعبة
+            playSound('correct');
+            setTimeout(() => {
+                alert(`🎉 تهانينا! 🎉\nأنهيت اللعبة بنجاح!\nنقاطك: ${score} من ${questionsData.length * 10}\nأتقنت المثنى! 🌟`);
+            }, 60);
+            // إظهار رسالة نهائية في الواجهة
+            const finalMsg = document.querySelector(".instruction-box");
+            finalMsg.innerHTML = "🏁 نهاية اللعبة! اضغط 'من جديد' للعب مرة أخرى 🏁";
+            finalMsg.style.backgroundColor = "#21417b";
+            nextBtn.disabled = true;
+        }
+    }
+
+    // إعادة ضبط كاملة
+    function resetGameHandler() {
+        currentQuestionIdx = 0;
+        score = 0;
+        scoreDisplaySpan.textContent = "0";
+        gameLocked = false;
+        selectedWord = null;
+        irabChosen = false;
+        loadCurrentQuestion();
+        playSound('select');
+        nextBtn.disabled = false;
+        const finalMsgDiv = document.querySelector(".instruction-box");
+        finalMsgDiv.innerHTML = "✨ الخطوة الأولى: اضغط على الكلمة <strong style='color:#ffea9e;'>المثنى</strong> في الجملة أعلاه ✨";
+        finalMsgDiv.style.backgroundColor = "#1e293b";
+        // التأكد من إزالة تعطيل الأزرار
+        enableIrabOptions(false);
+    }
+
+    // تهيئة اللعبة
+    function initGame() {
+        totalCountSpan.textContent = questionsData.length;
+        loadCurrentQuestion();
+        nextBtn.addEventListener("click", nextQuestionHandler);
+        resetBtn.addEventListener("click", resetGameHandler);
+        playSound('next');
+    }
+
+    initGame();
+</script>
+</body>
+</html>
